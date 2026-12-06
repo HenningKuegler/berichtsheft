@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bApp – Berichtsheft</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%230d6efd' d='M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z'/><path fill='%230d6efd' d='M5 8h6v1H5zm0 2h6v1H5zm0 2h4v1H5z'/></svg>">
+    <script src="/static/vendor/bootstrap/js/mode_switch.js"></script>
+    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap/icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom mb-4" id="navbar">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-semibold" href="#/"><i class="bi bi-journal-text text-primary"></i> bApp</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navcontent"
+                aria-controls="navcontent" aria-expanded="false" aria-label="Navigation umschalten">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navcontent">
+            <ul class="navbar-nav file-only">
+                <li class="nav-item"><a class="nav-link" data-nav="" href="#/"><i class="bi bi-house"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" data-nav="reports" href="#/reports"><i class="bi bi-file-earmark-text"></i> Nachweise</a></li>
+                <li class="nav-item"><a class="nav-link" data-nav="departments" href="#/departments"><i class="bi bi-diagram-2"></i> Abteilungen</a></li>
+                <li class="nav-item"><a class="nav-link" data-nav="trash" href="#/trash"><i class="bi bi-trash"></i> Papierkorb <span class="badge text-bg-secondary d-none" id="trash-count"></span></a></li>
+            </ul>
+            <ul class="navbar-nav ms-auto gap-2 align-items-lg-center">
+                <li class="nav-item file-only">
+                    <span class="nav-link small text-body-secondary" id="file-indicator" title=""></span>
+                </li>
+                <li class="nav-item dropdown">
+                    <button class="btn btn-outline-primary border-0 px-0 px-lg-2 py-2 dropdown-toggle d-flex align-items-center"
+                            id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown"
+                            data-bs-display="static" aria-label="Farbmodus" title="Farbmodus wählen">
+                        <i class="bi bi-sun-fill theme-icon-active"></i>
+                        <span class="d-lg-none ms-2" id="bd-theme-text">Farbmodus</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="bd-theme-text">
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="light"><i class="bi bi-sun-fill theme-icon"></i> Hell</button></li>
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="dark"><i class="bi bi-moon-stars-fill theme-icon"></i> Dunkel</button></li>
+                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="auto"><i class="bi bi-circle-half theme-icon"></i> Automatisch</button></li>
+                    </ul>
+                </li>
+                <li class="nav-item dropdown">
+                    <button class="btn btn-outline-primary p-2 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Menü">
+                        <i class="bi bi-gear"></i> <span class="nav-text" id="nav-user"></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li class="file-only"><a class="dropdown-item" href="#/settings"><i class="bi bi-person-gear"></i> Profil &amp; Einstellungen</a></li>
+                        <li class="file-only"><a class="dropdown-item" href="#/settings/file"><i class="bi bi-arrow-repeat"></i> Datei &amp; Synchronisation</a></li>
+                        <li class="file-only"><a class="dropdown-item" href="#/settings/import"><i class="bi bi-box-arrow-in-down"></i> Import aus alter bApp</a></li>
+                        <li class="file-only"><hr class="dropdown-divider"></li>
+                        <li class="file-only"><button class="dropdown-item" id="switch-file"><i class="bi bi-folder2-open"></i> Andere Datei öffnen …</button></li>
+                        <li><button class="dropdown-item text-danger" id="quit-app"><i class="bi bi-power"></i> Anwendung beenden</button></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div id="banner-area" class="container-xxl px-4"></div>
+<main id="main" class="container-xxl px-4 pb-5">
+    <div class="text-center text-body-secondary py-5"><div class="spinner-border" role="status"></div><p class="mt-3">Lade …</p></div>
+</main>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
+<div id="modal-root"></div>
+
+<script src="/static/vendor/bootstrap/js/bootstrap.bundle.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
