@@ -139,3 +139,20 @@ def test_fs_list(opened, tmp_path):
     r = opened.get(f"/api/fs/list?path={tmp_path / 'data'}", headers=H).json
     assert [f["name"] for f in r["files"]] == ["bh.json"]
     assert r["parent"]
+
+
+def test_signature_placement_settings(opened):
+    c = opened
+    p = c.put("/api/profile", json={"signature_scale": 150, "signature_rotation": -12.5, "signature_offset_x": 3}, headers=H)
+    assert p.status_code == 200
+    assert (p.json["signature_scale"], p.json["signature_rotation"], p.json["signature_offset_x"]) == (150, -12.5, 3)
+    bad = c.put("/api/profile", json={"signature_scale": 5000}, headers=H)
+    assert bad.status_code == 400 and "signature_scale" in bad.json["errors"]
+    r = c.post(
+        "/api/pdf/preview",
+        json={"report": REPORT, "mode": "a4", "profile": {"signature_scale": 50, "first_name": "nope"}},
+        headers=H,
+    )
+    assert r.data.startswith(b"%PDF")
+    prof = c.get("/api/data", headers=H).json["profile"]
+    assert prof["signature_scale"] == 150 and prof["first_name"] == ""  # preview did not save anything

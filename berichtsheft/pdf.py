@@ -34,7 +34,6 @@ from reportlab.platypus import (
     BaseDocTemplate,
     Flowable,
     Frame,
-    Image,
     KeepTogether,
     NextPageTemplate,
     PageBreak,
@@ -203,7 +202,41 @@ def split_lines(para: Paragraph, width: float) -> list[Paragraph]:
         para = parts[1]
 
 
-def signature_image(profile: dict, max_w: float, max_h: float) -> Image | None:
+class SignatureFlowable(Flowable):
+    """
+    The signature image. Takes up the space of the image fitted into the cell
+    (so the layout never changes), but is drawn scaled, rotated (clockwise
+    degrees) and offset (mm, x to the right, y upwards) around its centre.
+    """
+
+    def __init__(self, reader: ImageReader, width: float, height: float, scale=1.0, rotation=0.0, dx=0.0, dy=0.0):
+        super().__init__()
+        self.reader = reader
+        self.width, self.height = width, height
+        self.scale, self.rotation, self.dx, self.dy = scale, rotation, dx, dy
+        self.hAlign = "CENTER"
+
+    def wrap(self, *args):
+        return self.width, self.height
+
+    def draw(self):
+        w, h = self.width * self.scale, self.height * self.scale
+        c = self.canv
+        c.saveState()
+        c.translate(self.width / 2 + self.dx, self.height / 2 + self.dy)
+        c.rotate(-self.rotation)
+        c.drawImage(self.reader, -w / 2, -h / 2, w, h, mask="auto")
+        c.restoreState()
+
+
+def _num(value, default: float, lo: float, hi: float) -> float:
+    try:
+        return min(hi, max(lo, float(value)))
+    except (TypeError, ValueError):
+        return default
+
+
+def signature_image(profile: dict, max_w: float, max_h: float) -> SignatureFlowable | None:
     data_url = profile.get("signature")
     if not (profile.get("apply_signature") and data_url):
         return None
@@ -213,8 +246,16 @@ def signature_image(profile: dict, max_w: float, max_h: float) -> Image | None:
         iw, ih = reader.getSize()
     except Exception:
         return None
-    scale = min(max_w / iw, max_h / ih)
-    return Image(io.BytesIO(raw), width=iw * scale, height=ih * scale)
+    fit = min(max_w / iw, max_h / ih)
+    return SignatureFlowable(
+        reader,
+        iw * fit,
+        ih * fit,
+        scale=_num(profile.get("signature_scale"), 100, 10, 400) / 100,
+        rotation=_num(profile.get("signature_rotation"), 0, -180, 180),
+        dx=_num(profile.get("signature_offset_x"), 0, -60, 60) * mm,
+        dy=_num(profile.get("signature_offset_y"), 0, -30, 30) * mm,
+    )
 
 
 class ReportMarker(Flowable):

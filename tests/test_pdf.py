@@ -110,3 +110,44 @@ def test_bulk_export_performance():
     content, pages = pdf.render(reports, data(), "a4")
     assert pages == 60
     assert time.monotonic() - t < 20
+
+
+def _signature_pdf(**placement):
+    buf = io.BytesIO()
+    Image.new("RGBA", (300, 80), (0, 0, 255, 255)).save(buf, "PNG")
+    d = data()
+    d["profile"].update(
+        apply_signature=True,
+        signature="data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
+        **placement,
+    )
+    content, _ = pdf.render([make_report()], d, "a4")
+    page = PdfReader(io.BytesIO(content)).pages[0]
+    return page, content
+
+
+def _image_bbox(content):
+    import pymupdf
+
+    doc = pymupdf.open(stream=content, filetype="pdf")
+    return doc[0].get_image_rects(doc[0].get_images()[0][0])[0]
+
+
+def test_signature_placement_scale_rotate_offset():
+    pytest = __import__("pytest")
+    pytest.importorskip("pymupdf")
+    _, base = _signature_pdf()
+    _, moved = _signature_pdf(signature_scale=200, signature_offset_x=10, signature_offset_y=5)
+    b, m = _image_bbox(base), _image_bbox(moved)
+    assert abs(m.width - 2 * b.width) < 1 and abs(m.height - 2 * b.height) < 1
+    mm_pt = 72 / 25.4
+    assert abs((m.x0 + m.x1) / 2 - (b.x0 + b.x1) / 2 - 10 * mm_pt) < 1  # 10 mm to the right
+    assert abs((m.y0 + m.y1) / 2 - (b.y0 + b.y1) / 2 + 5 * mm_pt) < 1  # 5 mm up (PDF->screen y flips)
+    _, rotated = _signature_pdf(signature_rotation=90)
+    r = _image_bbox(rotated)
+    assert abs(r.width - b.height) < 1 and abs(r.height - b.width) < 1  # rotated by 90°
+
+
+def test_signature_placement_invalid_values_fall_back():
+    page, _ = _signature_pdf(signature_scale="abc", signature_rotation=None)
+    assert len(page.images) == 1

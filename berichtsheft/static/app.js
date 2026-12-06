@@ -1596,6 +1596,13 @@ async function viewSettings(tab) {
     return settingsProfile();
 }
 
+const SIG_CONTROLS = [
+    { name: "signature_scale", label: "Größe", unit: "%", min: 10, max: 400, step: 5, def: 100 },
+    { name: "signature_rotation", label: "Drehung", unit: "°", min: -180, max: 180, step: 1, def: 0 },
+    { name: "signature_offset_x", label: "Nach rechts", unit: "mm", min: -60, max: 60, step: 0.5, def: 0 },
+    { name: "signature_offset_y", label: "Nach oben", unit: "mm", min: -30, max: 30, step: 0.5, def: 0 },
+];
+
 function settingsProfile() {
     const p = profile();
     const body = $("#settings-body");
@@ -1630,9 +1637,71 @@ function settingsProfile() {
           <div class="form-text">Ob die Signatur automatisch eingefügt werden soll (Vorschau/Download).</div>
         </div>
       </div>
+      ${p.signature ? `
+      <div class="col-12"><h6 class="mt-2">Position der Signatur im PDF</h6></div>
+      <div class="col-lg-6">
+        ${SIG_CONTROLS.map((c) => `
+        <div class="row g-2 align-items-center mb-2">
+          <label class="col-4 col-form-label col-form-label-sm" for="p-${c.name}">${c.label}</label>
+          <div class="col-5"><input type="range" class="form-range sig-ctl" data-name="${c.name}" min="${c.min}" max="${c.max}" step="${c.step}" value="${h(p[c.name] ?? c.def)}"></div>
+          <div class="col-3"><div class="input-group input-group-sm">
+            <input type="number" class="form-control sig-ctl" id="p-${c.name}" name="${c.name}" data-name="${c.name}" min="${c.min}" max="${c.max}" step="${c.step}" value="${h(p[c.name] ?? c.def)}">
+            <span class="input-group-text">${c.unit}</span></div></div>
+        </div>`).join("")}
+        <div class="d-flex gap-2 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="sig-reset"><i class="bi bi-arrow-counterclockwise"></i> Zurücksetzen</button>
+          <button type="button" class="btn btn-sm btn-info" id="sig-pdf"><i class="bi bi-eye"></i> PDF-Vorschau</button>
+        </div>
+        <div class="form-text">Die Vorschau rechts entspricht ungefähr dem Unterschriftenfeld im PDF; die PDF-Vorschau zeigt das exakte Ergebnis (auch ungespeichert).</div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sig-cell-preview">
+          <div class="sig-cell-top">
+            <img id="sig-live" src="${h(p.signature)}" alt="Signatur">
+            <div class="sig-cell-date">${h(p.signature_place ? p.signature_place + ", " : "")}${h(new Date().toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }))}</div>
+          </div>
+          <div class="sig-cell-label"><strong><em>Auszubildender</em></strong><br><small>Unterschrift und Datum</small></div>
+        </div>
+      </div>` : ""}
       <div class="col-12"><button class="btn btn-primary" type="submit">Aktualisieren</button></div>
     </form>`;
     const form = $("#profile-form");
+
+    // Signature placement: keep range + number in sync and update the live preview
+    const sigValues = () => Object.fromEntries(SIG_CONTROLS.map((c) => [c.name, Number(form.elements[c.name]?.value ?? c.def)]));
+    const updateSigPreview = () => {
+        const img = $("#sig-live");
+        if (!img || !img.naturalWidth) return;
+        const v = sigValues();
+        // Fit into the same box as the PDF (75 x 13 mm), then transform around the centre
+        const fit = Math.min(75 / img.naturalWidth, 13 / img.naturalHeight);
+        img.style.width = img.naturalWidth * fit + "mm";
+        img.style.height = img.naturalHeight * fit + "mm";
+        img.style.transform = `translate(${v.signature_offset_x}mm, ${-v.signature_offset_y}mm) rotate(${v.signature_rotation}deg) scale(${v.signature_scale / 100})`;
+    };
+    $$(".sig-ctl", form).forEach((el) =>
+        el.addEventListener("input", () => {
+            $$(`.sig-ctl[data-name="${el.dataset.name}"]`, form).forEach((o) => o !== el && (o.value = el.value));
+            updateSigPreview();
+        })
+    );
+    $("#sig-live")?.addEventListener("load", updateSigPreview);
+    updateSigPreview();
+    $("#sig-reset")?.addEventListener("click", () => {
+        SIG_CONTROLS.forEach((c) => $$(`.sig-ctl[data-name="${c.name}"]`, form).forEach((o) => (o.value = c.def)));
+        updateSigPreview();
+    });
+    $("#sig-pdf")?.addEventListener("click", () => {
+        const sample = activeReports().slice().sort((a, b) => b.datum_start.localeCompare(a.datum_start))[0] || {
+            nummer: 1, jahr: new Date().getFullYear(), kalenderwoche: 1, ausbildungswoche: 1,
+            datum_start: toISODate(new Date()), datum_ende: toISODate(new Date()), betrieb: "Beispieltext", schule: "",
+        };
+        postPdf("/api/pdf/preview", {
+            report: sample,
+            mode: "a4",
+            profile: { ...sigValues(), apply_signature: true, signature_place: form.signature_place.value },
+        });
+    });
     form.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         try {
@@ -1644,6 +1713,7 @@ function settingsProfile() {
                 pdf_mode: form.pdf_mode.value,
                 signature_place: form.signature_place.value,
                 apply_signature: form.apply_signature.checked,
+                ...(form.elements.signature_scale ? sigValues() : {}),
             });
             await loadData();
             toast("Profil gespeichert.");

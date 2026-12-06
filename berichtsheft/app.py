@@ -610,6 +610,12 @@ def create_app(config: Config, allowed_hosts: set[str] | None = None) -> Flask:
         data = state.get_store().data()
         report = _draft_report(body)
         mode = _mode(body.get("mode")) or data["profile"].get("pdf_mode", "a4")
+        overrides = body.get("profile")
+        if isinstance(overrides, dict):
+            # Preview unsaved profile settings (e.g. signature placement) without writing them.
+            allowed = {"apply_signature", "signature_place", *logic.SIGNATURE_LIMITS}
+            profile = {**data["profile"], **logic.clean_profile({k: v for k, v in overrides.items() if k in allowed})}
+            data = {**data, "profile": profile}
         content, _ = pdf.render([report], data, mode, title=pdf.report_title(report))
         return _pdf_response(content, pdf.report_filename(report), False)
 

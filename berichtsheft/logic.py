@@ -14,7 +14,15 @@ INTERVALS = {
 
 PDF_MODES = {"a4": "A4-Seiten", "pageless": "Endlos (ohne Seitenumbruch)"}
 
-REPORT_INT_FIELDS = ("nummer", "ausbildungswoche", "jahr", "kalenderwoche")
+# Placement of the signature image in the PDF: (min, max)
+SIGNATURE_LIMITS = {
+    "signature_scale": (10, 400),  # percent
+    "signature_rotation": (-180, 180),  # degrees, clockwise
+    "signature_offset_x": (-60, 60),  # mm, to the right
+    "signature_offset_y": (-30, 30),  # mm, upwards
+}
+
+REPORT_INT_FIELDS =("nummer", "ausbildungswoche", "jahr", "kalenderwoche")
 REPORT_FIELDS = (
     *REPORT_INT_FIELDS,
     "datum_start",
@@ -165,6 +173,15 @@ def clean_profile(fields: dict) -> dict:
             cleaned["pdf_mode"] = fields["pdf_mode"]
     if "apply_signature" in fields:
         cleaned["apply_signature"] = bool(fields["apply_signature"])
+    for name, (lo, hi) in SIGNATURE_LIMITS.items():
+        if name in fields:
+            try:
+                value = float(fields[name])
+                if not lo <= value <= hi:
+                    raise ValueError
+                cleaned[name] = int(value) if value.is_integer() else round(value, 1)
+            except (TypeError, ValueError):
+                errors[name] = f"Bitte einen Wert zwischen {lo} und {hi} eingeben."
     if errors:
         raise ValidationError(errors)
     return cleaned

@@ -81,6 +81,10 @@ def default_profile() -> dict:
         "apply_signature": False,
         "signature": None,  # data URL of the signature image
         "signature_place": "",
+        "signature_scale": 100,  # percent
+        "signature_rotation": 0,  # degrees, clockwise
+        "signature_offset_x": 0,  # mm, to the right
+        "signature_offset_y": 0,  # mm, upwards
         "pdf_mode": "a4",
         "updated_at": now_iso(),
     }
